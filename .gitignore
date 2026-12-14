@@ -1,0 +1,9 @@
+__pycache__/
+.venv/
+.DS_Store
+/new_data/
+/runs/*
+!/runs/state/
+/vla-checkpoint/vla_policy.pt
+/vla-checkpoint/vla_policy.pt.part
+/结课报告.docx
