@@ -3,7 +3,10 @@ __pycache__/
 .DS_Store
 /new_data/
 /runs/*
-!/runs/state/
 /vla-checkpoint/vla_policy.pt
 /vla-checkpoint/vla_policy.pt.part
 /结课报告.docx
+/.~*.docx
+/~$*.docx
+/results/.phase4_progress.json
+/results/.phase4_progress.json.tmp

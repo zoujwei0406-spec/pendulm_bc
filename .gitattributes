@@ -1,0 +1,8 @@
+# The distributed asset checksums are over the on-disk bytes, including newlines.
+mujoco_data/** -text
+checkpoints/** -text
+results/** -text
+results/legacy_v1_comparison.csv whitespace=cr-at-eol
+vla-checkpoint/** -text
+blip_base_config.json -text
+ASSETS.json text eol=lf

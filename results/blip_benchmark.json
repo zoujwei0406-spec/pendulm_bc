@@ -1,0 +1,176 @@
+{
+  "platform": "macOS-26.6-arm64-arm-64bit-Mach-O",
+  "torch": "2.14.1",
+  "numpy": "2.5.3",
+  "transformers": "5.18.0",
+  "gymnasium": "1.3.0",
+  "mujoco": "3.14.0",
+  "checkpoint": "vla-checkpoint/vla_policy.pt",
+  "feature_sampling": "evenly spaced manifest rows",
+  "rollout_scope": "RGB render and PIL conversion, processor, transfers, prediction, clipping, env.step",
+  "feature_scope": "PNG read, RGB conversion, preprocessing, transfer, frozen BLIP vision pooled features back to CPU; no text",
+  "devices": {
+    "mps": {
+      "torch_intraop_threads": 4,
+      "rollout": {
+        "steps": 20,
+        "warmup_steps": 5,
+        "seed": 1000,
+        "midrun_resets": 0,
+        "total_seconds": 1.2268929975107312,
+        "mean_ms": 61.34464987553656,
+        "median_ms": 60.70964550599456,
+        "p95_ms": 64.06069556251168,
+        "render_mean_ms": 1.2566958088427782,
+        "predict_mean_ms": 60.02197093330324,
+        "step_ms": [
+          60.649583116173744,
+          60.20079180598259,
+          60.02624984830618,
+          60.43195817619562,
+          58.53070877492428,
+          62.19995766878128,
+          59.07245818525553,
+          60.90208236128092,
+          63.99687472730875,
+          63.22779133915901,
+          63.402874395251274,
+          63.83108347654343,
+          65.2732914313674,
+          61.72904185950756,
+          59.78795886039734,
+          60.55183336138725,
+          60.607374645769596,
+          60.76970789581537,
+          61.924584209918976,
+          59.776791371405125
+        ]
+      },
+      "features": {
+        "images": 100,
+        "batch_size": 8,
+        "warmup_images": 8,
+        "seconds": 5.213388833217323,
+        "images_per_second": 19.18138147740791,
+        "shape": [
+          100,
+          768
+        ]
+      },
+      "status": "ok"
+    },
+    "cpu": {
+      "torch_intraop_threads": 4,
+      "rollout": {
+        "steps": 20,
+        "warmup_steps": 5,
+        "seed": 1000,
+        "midrun_resets": 0,
+        "total_seconds": 3.1868511671200395,
+        "mean_ms": 159.34255835600197,
+        "median_ms": 154.95964605361223,
+        "p95_ms": 168.74612807296222,
+        "render_mean_ms": 1.3518646825104952,
+        "predict_mean_ms": 157.91773325763643,
+        "step_ms": [
+          154.725749976933,
+          224.222999997437,
+          158.52741617709398,
+          154.50304187834263,
+          155.19354213029146,
+          157.47420862317085,
+          153.34162581712008,
+          153.5153742879629,
+          153.3997906371951,
+          153.84925063699484,
+          157.44629129767418,
+          156.63920808583498,
+          152.20120828598738,
+          157.66604151576757,
+          152.80516631901264,
+          154.57633323967457,
+          157.38870855420828,
+          165.82629270851612,
+          159.1561669483781,
+          154.3927500024438
+        ]
+      },
+      "features": {
+        "images": 100,
+        "batch_size": 8,
+        "warmup_images": 8,
+        "seconds": 13.011883874423802,
+        "images_per_second": 7.685282236230243,
+        "shape": [
+          100,
+          768
+        ]
+      },
+      "status": "ok"
+    }
+  },
+  "v2_cpu_spot_check": {
+    "platform": "macOS-26.6-arm64-arm-64bit-Mach-O",
+    "torch": "2.14.1",
+    "numpy": "2.5.3",
+    "transformers": "5.18.0",
+    "gymnasium": "1.3.0",
+    "mujoco": "3.14.0",
+    "checkpoint": "checkpoints/blip_vla/best.pt",
+    "feature_sampling": "evenly spaced manifest rows",
+    "rollout_scope": "RGB render and PIL conversion, processor, transfers, prediction, clipping, env.step",
+    "feature_scope": "PNG read, RGB conversion, preprocessing, transfer, frozen BLIP vision pooled features back to CPU; no text",
+    "devices": {
+      "cpu": {
+        "torch_intraop_threads": 4,
+        "rollout": {
+          "steps": 20,
+          "warmup_steps": 5,
+          "seed": 1000,
+          "midrun_resets": 0,
+          "total_seconds": 14.180152662098408,
+          "mean_ms": 709.0076331049204,
+          "median_ms": 706.6744370386004,
+          "p95_ms": 748.4986349008977,
+          "render_mean_ms": 2.668412448838353,
+          "predict_mean_ms": 706.1822209041566,
+          "step_ms": [
+            714.4262921065092,
+            678.0842086300254,
+            769.0671253949404,
+            710.985541343689,
+            683.6064998060465,
+            722.0623325556517,
+            715.6277922913432,
+            700.8249154314399,
+            729.8468751832843,
+            676.1815827339888,
+            732.1956250816584,
+            701.9985821098089,
+            711.004083044827,
+            696.5508330613375,
+            702.3633327335119,
+            694.3275826051831,
+            688.0470421165228,
+            741.283374838531,
+            747.4160827696323,
+            664.2529582604766
+          ]
+        },
+        "features": {
+          "images": 100,
+          "batch_size": 8,
+          "warmup_images": 8,
+          "seconds": 72.72330470848829,
+          "images_per_second": 1.3750750244484966,
+          "shape": [
+            100,
+            768
+          ]
+        },
+        "status": "ok"
+      }
+    },
+    "concurrent_load": "MPS closed-loop regression running concurrently on the same machine"
+  }
+}

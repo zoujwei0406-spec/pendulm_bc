@@ -1,4 +1,4 @@
-"""Reproduce the course experiments from an isolated copy of the folder."""
+"""Verify and reproduce the published v2 pendulum experiments."""
 
 import argparse
 import hashlib
@@ -9,131 +9,148 @@ import sys
 from pathlib import Path
 
 from course_data import episode_split, read_manifest
+from project_assets import CHECKPOINTS, MANIFEST, ROOT
 
-ROOT = Path(__file__).resolve().parent
-CHECKPOINT = "vla-checkpoint/vla_policy.pt"
+BLIP = "vla-checkpoint/vla_policy.pt"
+STATE_POLICIES = ("zero", "expert", "state_affine", "state_mlp_tuned")
+VISION_POLICIES = ("blip_vla", "blip_no_image", "blip_vla_zero_img_test")
 
 
-def verify_inputs(*, state_only=False):
-    data = ROOT / "mujoco_data"
-    rows = read_manifest(data / "manifest.jsonl")
-    train, val, split = episode_split(rows, seed=42)
-    if (len(rows), len(train), len(val), len(split["train"]), len(split["val"])) != (3228, 2944, 284, 18, 2):
-        raise ValueError("bundled dataset is not the 20-trajectory report dataset")
-    for row in rows:
-        image = (data / row["image"]).resolve()
-        if not image.is_relative_to(data) or not image.is_file():
-            raise ValueError(f"missing bundled image or path outside dataset: {image}")
-    required = ["results/comparison.json"]
+def sha256(path):
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def verify_inputs(*, state_only):
+    assets = read(ROOT / "ASSETS.json")
+    if assets.get("version") != 2:
+        raise ValueError("expected a v2 asset inventory")
+    for filename, digest in assets["files"].items():
+        if sha256(ROOT / filename) != digest:
+            raise ValueError(f"published asset checksum mismatch: {filename}")
+    rows = read_manifest(MANIFEST)
+    train, val, split = episode_split(rows, 0.2, 42)
+    if (len(rows), len(train), len(val), len(split["train"]), len(split["val"])) != (5000, 4000, 1000, 20, 5):
+        raise ValueError("unexpected LQR dataset or trajectory split")
+    pngs = {f"mujoco_data/{r['image']}" for r in rows}
+    if len(pngs) != 5000 or pngs != {f for f in assets["files"] if f.startswith("mujoco_data/images/")}:
+        raise ValueError("manifest images do not match the registered PNGs")
+    if len(list(MANIFEST.parent.glob("images/*.png"))) != len(pngs):
+        raise ValueError("unexpected PNG count on disk")
+    for path in CHECKPOINTS.values():
+        log = path.parent / "training.json"
+        if any(p.relative_to(ROOT).as_posix() not in assets["files"] for p in (path, log)):
+            raise ValueError(f"checkpoint missing from integrity inventory: {path.name}")
+        training = read(log)
+        info = training.get("config", training)
+        if info["manifest_sha256"] != assets["files"]["mujoco_data/manifest.jsonl"] or info["split"] != split:
+            raise ValueError(f"training provenance mismatch: {path.parent.name}")
+    if len(read(ROOT / "results/comparison.json")["episodes"]) != 350:
+        raise ValueError("published comparison does not contain 350 rounds")
     if not state_only:
-        required.extend(("vla-checkpoint/processor/processor_config.json",
-                         "vla-checkpoint/processor/tokenizer.json", "vla-checkpoint/processor/tokenizer_config.json",
-                         "blip_base_config.json"))
-    for path in required:
-        if not (ROOT / path).is_file():
-            raise FileNotFoundError(ROOT / path)
-    if state_only:
-        return
-
-    checkpoint = ROOT / CHECKPOINT
-    if not checkpoint.is_file():
-        raise FileNotFoundError(f"{CHECKPOINT} is missing. Download the Release asset as described in README.md, "
-                                "or run with --state-only to skip BLIP.")
-    expected, filename = (ROOT / "vla-checkpoint" / "SHA256SUMS").read_text(encoding="ascii").split()
-    if filename != CHECKPOINT:
-        raise ValueError(f"unexpected file in SHA256SUMS: {filename}")
-    with checkpoint.open("rb") as stream:
-        if stream.read(64).startswith(b"version https://git-lfs.github.com/spec/v1"):
-            raise ValueError(f"{CHECKPOINT} is a Git LFS pointer. Run git lfs pull or download the Release asset.")
-        stream.seek(0)
-        actual = hashlib.file_digest(stream, "sha256").hexdigest()
-    if actual != expected:
-        raise ValueError(f"SHA-256 mismatch for {CHECKPOINT}. Expected {expected}, got {actual}. "
-                         "Download the report checkpoint again.")
+        checkpoint = ROOT / BLIP
+        if not checkpoint.is_file():
+            raise FileNotFoundError(f"{BLIP} missing: obtain the original Release asset or select --state-only")
+        expected, filename = (ROOT / "vla-checkpoint/SHA256SUMS").read_text(encoding="ascii").split()
+        if filename != BLIP or sha256(checkpoint) != expected:
+            raise ValueError("BLIP checkpoint SHA-256 mismatch; download the original attachment again")
+    print(f"Verified 5,000 samples, 20/5 split, 5 checkpoints and {len(assets['files'])} asset checksums; "
+          f"BLIP {'skipped' if state_only else 'SHA-256 verified'}.", flush=True)
 
 
-def compare_collection(regenerated):
-    original = ROOT / "mujoco_data"
-    before = read_manifest(original / "manifest.jsonl")
-    after = read_manifest(regenerated / "manifest.jsonl")
-    matched = sum(all(new.get(key) == value for key, value in old.items()) for old, new in zip(before, after))
-    by_name = {row["image"]: row for row in after}
-    image_matches = sum(
-        image in by_name and (original / image).read_bytes() == (regenerated / image).read_bytes()
-        for image in (row["image"] for row in before)
-    )
-    print(f"Recollected {len(after)} samples. Identical original records: {matched}/{len(before)}; "
-          f"byte-identical images: {image_matches}/{len(before)}.", flush=True)
-
-
-def compare_with_report(output, policies):
-    report = json.loads((ROOT / "results/comparison.json").read_text(encoding="utf-8"))
-    actual = json.loads(output.read_text(encoding="utf-8"))
-    actual_rows = {(r["policy"], r["seed"]): r for r in actual["episodes"]}
+def compare_with_reference(reference, actual):
     keys = ("steps", "return", "limit_reached", "terminated")
-    expected = [r for r in report["episodes"] if r["policy"] in policies]
-    matched = sum(
-        all(actual_rows[(r["policy"], r["seed"])][k] == r[k] for k in keys)
-        for r in expected
-    )
-    print(f"Per-episode matches against the report: {matched}/{len(expected)}", flush=True)
-    if matched != len(expected):
-        print("Review the new CSV: differences may occur across platforms or dependency versions.", flush=True)
+    rows = {(row["policy"], row["seed"]): row for row in reference["episodes"]}
+    count = sum(all(row[k] == rows[row["policy"], row["seed"]][k] for k in keys) for row in actual["episodes"])
+    return count, len(actual["episodes"])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", default=str(ROOT / "runs" / "reproduced"))
-    parser.add_argument("--state-only", action="store_true", help="Skip BLIP and all OpenGL rendering")
-    parser.add_argument("--check-only", action="store_true", help="Verify bundled data and checkpoint without training or simulation")
-    parser.add_argument("--gifs", action="store_true", help="Also regenerate the demonstrations")
-    parser.add_argument("--collect", action="store_true", help="Also regenerate 20 demonstrations in a separate directory")
-    parser.add_argument("--train-blip", action="store_true", help="Also train a new BLIP policy for one epoch, separately from the report")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "runs/reproduced_v2")
+    parser.add_argument("--check-only", action="store_true")
+    parser.add_argument("--state-only", action="store_true")
+    parser.add_argument("--episodes", type=int, choices=range(1, 51), metavar="1–50", default=50)
+    parser.add_argument("--device", choices=("mps", "cpu"), help="Auto-select MPS when available, otherwise CPU")
+    parser.add_argument("--collect", action="store_true")
+    parser.add_argument("--gifs", action="store_true")
+    parser.add_argument("--figures", action="store_true")
+    parser.add_argument("--font", type=Path, help="CJK TTF/TTC path for --figures")
+    parser.add_argument("--robustness", action="store_true")
+    parser.add_argument("--train-blip", action="store_true")
     args = parser.parse_args()
-    if (args.state_only or args.check_only) and (args.gifs or args.collect or args.train_blip):
-        parser.error("--state-only and --check-only cannot combine with --gifs, --collect or --train-blip")
+    graphical = args.collect or args.gifs or args.robustness or args.train_blip
+    if (args.state_only and graphical) or (args.check_only and (graphical or args.figures)):
+        parser.error("headless checks/training cannot combine with those extra operations")
     try:
         verify_inputs(state_only=args.state_only)
     except (OSError, ValueError) as exc:
         parser.exit(1, f"Input verification failed: {exc}\n")
     if args.check_only:
-        print("Verified 3,228 samples; BLIP skipped." if args.state_only else
-              "Verified 3,228 samples and the BLIP checkpoint SHA-256.")
-        return
-    output = Path(args.output_dir).resolve()
-    output.mkdir(parents=True, exist_ok=False)
-    env = {**os.environ, "HF_HUB_OFFLINE": "1", "HF_HOME": str(output / "hf-empty"), "PYTHONNOUSERSITE": "1"}
-    # Avoid external module and model-cache paths overriding the folder's inputs.
-    for name in ("PYTHONPATH", "HF_HUB_CACHE", "TRANSFORMERS_CACHE"):
-        env.pop(name, None)
+        return 0
 
-    def run(script, *options):
-        subprocess.run([sys.executable, "-B", str(ROOT / script), *map(str, options)],
-                       cwd=output, env=env, check=True)
+    import torch
+
+    device = args.device or ("mps" if torch.backends.mps.is_available() else "cpu")
+    if not args.state_only and device == "mps" and not torch.backends.mps.is_available():
+        parser.error("MPS is unavailable; choose --device cpu")
+    output = args.output_dir.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    env = {**os.environ, "HF_HUB_OFFLINE": "1", "HF_HOME": str(output / "hf-empty"), "PYTHONNOUSERSITE": "1",
+           "PYTORCH_ENABLE_MPS_FALLBACK": "0", "PYTHONDONTWRITEBYTECODE": "1"}
+    for key in ("PYTHONPATH", "HF_HUB_CACHE", "TRANSFORMERS_CACHE"):
+        env.pop(key, None)
+
+    def run(script, *options, accepted=(0,)):
+        process = subprocess.run([sys.executable, "-B", str(ROOT / script), *map(str, options)], cwd=ROOT, env=env)
+        if process.returncode not in accepted:
+            process.check_returncode()
 
     if args.collect:
-        run("mujoco_vla_test.py", "collect", "--output-dir", "data_regenerated",
-            "--seed", 42, "--episodes", 20, "--max-steps", 200)
-        compare_collection(output / "data_regenerated")
+        dataset = output / "lqr_dataset"
+        run("mujoco_vla_test.py", "collect", "--output-dir", dataset, "--seed", 42, "--episodes", 25,
+            "--max-steps", 200, "--expert-controller", "lqr", "--require-full-episodes")
+        run("verify_lqr_dataset.py", "--dataset", dataset, "--output", output / "dataset_audit.json")
 
-    state_checkpoint = output / "state" / "best.pt"
-    run("train_state.py", "--epochs", 40, "--seed", 42, "--output-dir", "state")
-    policies = ["zero", "expert", "state"] if args.state_only else ["zero", "expert", "state", "blip"]
-    run("mujoco_vla_test.py", "compare", "--policies", *policies, "--device", "cpu",
-        "--seed", 1000, "--episodes", 10, "--max-steps", 200, "--state-checkpoint", state_checkpoint,
-        "--output", "comparison.json")
-    compare_with_report(output / "comparison.json", policies)
-
-    if args.gifs:
-        for policy in ("state", "blip"):
-            run("mujoco_vla_test.py", "eval", "--policy", policy, "--device", "cpu", "--seed", 1000,
-                "--state-checkpoint", state_checkpoint, "--gif", f"{policy}_demo.gif")
+    common = ("--manifest", MANIFEST, "--val-ratio", ".2", "--seed", 42)
+    affine, tuned = output / "state_affine", output / "state_mlp_tuned"
+    run("train_state.py", *common, "--output-dir", affine, "--architecture", "affine", "--epochs", 80)
+    run("train_state.py", *common, "--output-dir", tuned, "--epochs", 120, "--normalize-action", "--cosine", "--weight-decay", ".00001")
+    current = output / "comparison.json"
+    policies = STATE_POLICIES + (() if args.state_only else VISION_POLICIES)
+    run("eval_phase3.py", "--policies", *policies, "--episodes", args.episodes, "--device", device,
+        "--affine", affine / "best.pt", "--mlp", tuned / "best.pt", "--output", current, accepted=(0, 1))
+    report = read(current)
+    if len(report["episodes"]) != len(policies) * args.episodes:
+        raise RuntimeError("evaluation output is incomplete")
+    matched, total = compare_with_reference(read(ROOT / "results/comparison.json"), report)
+    print(f"Per-episode matches against v2: {matched}/{total} (timing and floating-point peaks excluded)", flush=True)
+    if args.robustness:
+        run("eval_phase4.py", "--device", device, "--output-dir", output, *(() if args.gifs else ("--no-gifs",)))
+    elif args.gifs:
+        run("eval_phase4.py", "--device", device, "--output-dir", output, "--gifs-only")
+    if args.figures:
+        results = output if args.robustness else ROOT / "results"
+        run("plot_phase4.py", "--results", results, "--output-dir", output / "figures",
+            *(("--font", args.font.resolve()) if args.font else ()))
     if args.train_blip:
-        run("VLA_train.py", "--epochs", 1, "--batch-size", 4, "--seed", 42, "--output-dir", "blip_new")
-        run("mujoco_vla_test.py", "eval", "--policy", "blip", "--device", "cpu",
-            "--checkpoint", "blip_new/best/vla_policy.pt", "--output", "blip_new_eval.json")
-    print(f"Reproduction outputs: {output}")
+        cache = output / "blip_cache.pt"
+        run("cache_blip.py", "--manifest", MANIFEST, "--output", cache, "--device", device, "--batch-size", 16)
+        for name in ("blip_vla", "blip_no_image"):
+            run("VLA_train.py", *common, "--feature-cache", cache, "--output-dir", output / name, "--device", "cpu",
+                "--epochs", 100, "--fusion-dim", 32, "--batch-size", 128, "--learning-rate", ".001",
+                "--weight-decay", ".00001", "--early-weight", 5, "--augmentation-std", ".75",
+                *(("--ablate-image",) if name == "blip_no_image" else ()))
+        run("eval_phase3.py", "--policies", *VISION_POLICIES, "--episodes", args.episodes, "--device", device,
+            "--vla", output / "blip_vla/best.pt", "--no-image", output / "blip_no_image/best.pt",
+            "--output", output / "comparison_retrained_blip.json", accepted=(0, 1))
+    print(f"Outputs: {output}")
+    return int(matched != total)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

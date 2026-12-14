@@ -1,0 +1,212 @@
+{
+  "env_id": "InvertedPendulum-v5",
+  "expert_controller": "lqr",
+  "gymnasium": "1.3.0",
+  "mujoco": "3.14.0",
+  "seed": 42,
+  "max_steps": 200,
+  "samples": 5000,
+  "full_episodes": 25,
+  "episodes": [
+    {
+      "episode": 0,
+      "seed": 42,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 1,
+      "seed": 43,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 2,
+      "seed": 44,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 3,
+      "seed": 45,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 4,
+      "seed": 46,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 5,
+      "seed": 47,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 6,
+      "seed": 48,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 7,
+      "seed": 49,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 8,
+      "seed": 50,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 9,
+      "seed": 51,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 10,
+      "seed": 52,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 11,
+      "seed": 53,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 12,
+      "seed": 54,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 13,
+      "seed": 55,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 14,
+      "seed": 56,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 15,
+      "seed": 57,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 16,
+      "seed": 58,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 17,
+      "seed": 59,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 18,
+      "seed": 60,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 19,
+      "seed": 61,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 20,
+      "seed": 62,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 21,
+      "seed": 63,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 22,
+      "seed": 64,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 23,
+      "seed": 65,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    },
+    {
+      "episode": 24,
+      "seed": 66,
+      "steps": 200,
+      "return": 200.0,
+      "terminated": false,
+      "truncated": true
+    }
+  ]
+}

@@ -1,0 +1,374 @@
+{
+  "env_id": "InvertedPendulum-v5",
+  "max_steps": 200,
+  "seeds": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+  ],
+  "gymnasium": "1.3.0",
+  "mujoco": "3.14.0",
+  "checkpoints": {
+    "blip": "vla-checkpoint/vla_policy.pt",
+    "state": "runs/state/best.pt"
+  },
+  "summary": {
+    "zero": {
+      "mean_return": 23.5,
+      "std_return": 3.3241540277189325,
+      "min_return": 19.0,
+      "max_return": 29.0,
+      "limit_reached_rate": 0.0
+    },
+    "expert": {
+      "mean_return": 168.6,
+      "std_return": 23.61016730139793,
+      "min_return": 140.0,
+      "max_return": 200.0,
+      "limit_reached_rate": 0.3
+    },
+    "state": {
+      "mean_return": 169.2,
+      "std_return": 23.446961423604552,
+      "min_return": 141.0,
+      "max_return": 200.0,
+      "limit_reached_rate": 0.3
+    },
+    "blip": {
+      "mean_return": 25.7,
+      "std_return": 4.450842616853578,
+      "min_return": 20.0,
+      "max_return": 34.0,
+      "limit_reached_rate": 0.0
+    }
+  },
+  "episodes": [
+    {
+      "policy": "zero",
+      "seed": 1000,
+      "steps": 27,
+      "return": 26.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "zero",
+      "seed": 1001,
+      "steps": 22,
+      "return": 21.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "zero",
+      "seed": 1002,
+      "steps": 30,
+      "return": 29.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "zero",
+      "seed": 1003,
+      "steps": 27,
+      "return": 26.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "zero",
+      "seed": 1004,
+      "steps": 23,
+      "return": 22.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "zero",
+      "seed": 1005,
+      "steps": 20,
+      "return": 19.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "zero",
+      "seed": 1006,
+      "steps": 27,
+      "return": 26.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "zero",
+      "seed": 1007,
+      "steps": 22,
+      "return": 21.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "zero",
+      "seed": 1008,
+      "steps": 20,
+      "return": 19.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "zero",
+      "seed": 1009,
+      "steps": 27,
+      "return": 26.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "expert",
+      "seed": 1000,
+      "steps": 155,
+      "return": 154.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "expert",
+      "seed": 1001,
+      "steps": 200,
+      "return": 200.0,
+      "limit_reached": true,
+      "terminated": false
+    },
+    {
+      "policy": "expert",
+      "seed": 1002,
+      "steps": 165,
+      "return": 164.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "expert",
+      "seed": 1003,
+      "steps": 183,
+      "return": 182.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "expert",
+      "seed": 1004,
+      "steps": 200,
+      "return": 200.0,
+      "limit_reached": true,
+      "terminated": false
+    },
+    {
+      "policy": "expert",
+      "seed": 1005,
+      "steps": 141,
+      "return": 140.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "expert",
+      "seed": 1006,
+      "steps": 161,
+      "return": 160.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "expert",
+      "seed": 1007,
+      "steps": 144,
+      "return": 143.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "expert",
+      "seed": 1008,
+      "steps": 144,
+      "return": 143.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "expert",
+      "seed": 1009,
+      "steps": 200,
+      "return": 200.0,
+      "limit_reached": true,
+      "terminated": false
+    },
+    {
+      "policy": "state",
+      "seed": 1000,
+      "steps": 155,
+      "return": 154.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "state",
+      "seed": 1001,
+      "steps": 200,
+      "return": 200.0,
+      "limit_reached": true,
+      "terminated": false
+    },
+    {
+      "policy": "state",
+      "seed": 1002,
+      "steps": 166,
+      "return": 165.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "state",
+      "seed": 1003,
+      "steps": 185,
+      "return": 184.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "state",
+      "seed": 1004,
+      "steps": 200,
+      "return": 200.0,
+      "limit_reached": true,
+      "terminated": false
+    },
+    {
+      "policy": "state",
+      "seed": 1005,
+      "steps": 142,
+      "return": 141.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "state",
+      "seed": 1006,
+      "steps": 162,
+      "return": 161.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "state",
+      "seed": 1007,
+      "steps": 144,
+      "return": 143.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "state",
+      "seed": 1008,
+      "steps": 145,
+      "return": 144.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "state",
+      "seed": 1009,
+      "steps": 200,
+      "return": 200.0,
+      "limit_reached": true,
+      "terminated": false
+    },
+    {
+      "policy": "blip",
+      "seed": 1000,
+      "steps": 35,
+      "return": 34.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "blip",
+      "seed": 1001,
+      "steps": 21,
+      "return": 20.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "blip",
+      "seed": 1002,
+      "steps": 27,
+      "return": 26.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "blip",
+      "seed": 1003,
+      "steps": 25,
+      "return": 24.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "blip",
+      "seed": 1004,
+      "steps": 21,
+      "return": 20.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "blip",
+      "seed": 1005,
+      "steps": 25,
+      "return": 24.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "blip",
+      "seed": 1006,
+      "steps": 34,
+      "return": 33.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "blip",
+      "seed": 1007,
+      "steps": 28,
+      "return": 27.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "blip",
+      "seed": 1008,
+      "steps": 26,
+      "return": 25.0,
+      "limit_reached": false,
+      "terminated": true
+    },
+    {
+      "policy": "blip",
+      "seed": 1009,
+      "steps": 25,
+      "return": 24.0,
+      "limit_reached": false,
+      "terminated": true
+    }
+  ]
+}
