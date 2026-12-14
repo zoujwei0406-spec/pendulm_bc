@@ -26,6 +26,7 @@ from torch.utils.data import DataLoader, Dataset, Subset
 from transformers import BlipConfig, BlipForConditionalGeneration, BlipProcessor
 
 from course_data import episode_split
+from devices import resolve_device
 from train_state import manifest_digest
 
 ROOT = Path(__file__).resolve().parent
@@ -69,11 +70,7 @@ def set_seed(seed: int) -> None:
 
 
 def default_device() -> str:
-    if torch.cuda.is_available():
-        return "cuda"
-    if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
-        return "mps"
-    return "cpu"
+    return resolve_device()
 
 
 class VLADataset(Dataset):

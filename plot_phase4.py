@@ -3,6 +3,8 @@
 import argparse
 import json
 import math
+import os
+import platform
 from functools import lru_cache
 from pathlib import Path
 
@@ -21,6 +23,39 @@ LABEL = {"zero": "零动作", "legacy_expert": "旧控制器", "expert": "LQR �
          "blip_no_image": "BLIP 同架构无图", "blip_vla_zero_img_test": "BLIP 推理置零", "legacy_blip": "旧 BLIP"}
 PATTERN = {"expert": (13, 5), "state_affine": (3, 5), "state_mlp_tuned": (11, 5, 2, 5),
            "blip_vla": (6, 5), "blip_no_image": (2, 5), "legacy_expert": (9, 4)}
+
+
+def font_candidates():
+    system = platform.system()
+    if system == "Darwin":
+        base = Path("/System/Library/Fonts")
+        for name in ("Hiragino Sans GB.ttc", "PingFang.ttc", "STHeiti Medium.ttc", "Songti.ttc"):
+            yield base / name
+            yield base / "Supplemental" / name
+    elif system == "Windows":
+        base = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+        for name in ("msyh.ttc", "msyh.ttf", "simhei.ttf", "simsun.ttc"):
+            yield base / name
+    else:
+        base = Path("/usr/share/fonts")
+        for relative in ("opentype/noto/NotoSansCJK-Regular.ttc", "noto-cjk/NotoSansCJK-Regular.ttc",
+                         "google-noto-cjk/NotoSansCJK-Regular.ttc", "truetype/wqy/wqy-zenhei.ttc",
+                         "truetype/wqy/wqy-microhei.ttc", "opentype/noto/NotoSerifCJK-Regular.ttc"):
+            yield base / relative
+
+
+def resolve_font(requested=None):
+    candidates = [Path(requested).expanduser()] if requested is not None else font_candidates()
+    for path in candidates:
+        if not path.is_file():
+            continue
+        try:
+            ImageFont.truetype(str(path), size=18)
+        except OSError:
+            continue
+        return str(path)
+    detail = f"Cannot open font {requested}" if requested is not None else "No supported CJK font found"
+    raise ValueError(f"{detail}. Install a Chinese font or specify --font PATH to a readable Chinese TTF/TTC file.")
 
 
 class Figure:
@@ -274,11 +309,16 @@ def ood(font, output, payload):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--font", default="/System/Library/Fonts/Hiragino Sans GB.ttc")
+    parser.add_argument("--font", type=Path, default=None, help="Chinese TTF/TTC file; auto-detected by OS if omitted")
     parser.add_argument("--results", type=Path, default=Path("results"))
     parser.add_argument("--output-dir", type=Path, help="Write figures elsewhere without touching published PNGs")
     parser.add_argument("--base-only", action="store_true", help="Render training and standard benchmark figures only")
     args = parser.parse_args()
+    try:
+        args.font = resolve_font(args.font)
+    except ValueError as exc:
+        parser.error(str(exc))
+    print(f"Using font: {args.font}")
     output = args.output_dir or args.results / "figures"
     output.mkdir(parents=True, exist_ok=True)
     curves(args.font, output)

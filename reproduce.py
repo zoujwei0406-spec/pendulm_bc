@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from course_data import episode_split, read_manifest
+from devices import DEVICES, cli_device
 from project_assets import CHECKPOINTS, MANIFEST, ROOT
 
 BLIP = "vla-checkpoint/vla_policy.pt"
@@ -75,7 +76,7 @@ def main():
     parser.add_argument("--check-only", action="store_true")
     parser.add_argument("--state-only", action="store_true")
     parser.add_argument("--episodes", type=int, choices=range(1, 51), metavar="1–50", default=50)
-    parser.add_argument("--device", choices=("mps", "cpu"), help="Auto-select MPS when available, otherwise CPU")
+    parser.add_argument("--device", choices=DEVICES, help="BLIP device; auto-select CUDA, then MPS, then CPU")
     parser.add_argument("--collect", action="store_true")
     parser.add_argument("--gifs", action="store_true")
     parser.add_argument("--figures", action="store_true")
@@ -93,11 +94,9 @@ def main():
     if args.check_only:
         return 0
 
-    import torch
-
-    device = args.device or ("mps" if torch.backends.mps.is_available() else "cpu")
-    if not args.state_only and device == "mps" and not torch.backends.mps.is_available():
-        parser.error("MPS is unavailable; choose --device cpu")
+    device = cli_device(parser, args.device)
+    if args.state_only:
+        device = "cpu"
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=False)
     env = {**os.environ, "HF_HUB_OFFLINE": "1", "HF_HOME": str(output / "hf-empty"), "PYTHONNOUSERSITE": "1",

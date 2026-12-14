@@ -9,6 +9,7 @@ from time import perf_counter
 import torch
 from torch.utils.data import DataLoader
 from transformers import BlipForConditionalGeneration, BlipProcessor
+from devices import DEVICES, cli_device
 
 from VLA_train import (BUNDLED_CHECKPOINT, VLADataset, blip_image_features, blip_text_features,
                        load_local_blip, make_collate_fn, read_policy_checkpoint)
@@ -30,12 +31,12 @@ def main():
     parser.add_argument("--manifest", type=Path, default=Path("mujoco_data/manifest.jsonl"))
     parser.add_argument("--output", type=Path, default=Path("runs/blip_cache.pt"))
     parser.add_argument("--batch-size", type=int, default=16)
-    parser.add_argument("--device", default="mps")
+    parser.add_argument("--device", choices=DEVICES)
     args = parser.parse_args()
     if args.batch_size < 1 or args.output.exists():
         parser.error("provide a positive batch size and a new cache path")
     torch.set_num_threads(min(torch.get_num_threads(), 4))
-    device = torch.device(args.device)
+    device = torch.device(cli_device(parser, args.device))
     payload, config = read_policy_checkpoint(BUNDLED_CHECKPOINT)
     blip = BlipForConditionalGeneration(config)
     tensor_count = load_local_blip(blip, payload)

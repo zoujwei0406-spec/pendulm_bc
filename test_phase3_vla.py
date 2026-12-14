@@ -9,6 +9,7 @@ import torch
 from PIL import Image
 from VLA_train import load_fusion_checkpoint
 from course_data import read_manifest
+from devices import resolve_device
 from project_assets import CHECKPOINTS, MANIFEST
 
 
@@ -16,7 +17,7 @@ class Phase3Equivalence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         torch.set_num_threads(1)
-        cls.device = torch.device(os.environ.get("PHASE3_TEST_DEVICE", "mps" if torch.backends.mps.is_available() else "cpu"))
+        cls.device = torch.device(resolve_device(os.environ.get("PHASE3_TEST_DEVICE")))
         trained = CHECKPOINTS["blip_vla"]
         saved = Path(os.environ.get("BLIP_TEST_CACHE", "runs/blip_cache.pt"))
         if not saved.is_file():

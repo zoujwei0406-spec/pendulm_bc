@@ -1,4 +1,4 @@
-"""Time the saved BLIP policy and frozen visual features on CPU and MPS."""
+"""Time the saved BLIP policy and frozen visual features on CUDA, MPS or CPU."""
 
 import argparse
 import json
@@ -14,13 +14,23 @@ from PIL import Image
 from transformers import __version__ as transformers_version
 
 from course_data import read_manifest
+from devices import DEVICES, cli_device
 from mujoco_vla_test import ENV_ID, INSTRUCTION, ROOT, get_image, get_state, load_blip_policy, make_renderer
 from project_assets import CHECKPOINTS
 
 
 def synchronize(device):
-    if device.type == "mps":
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    elif device.type == "mps":
         torch.mps.synchronize()
+
+
+def clear_device_cache(name):
+    if name == "cuda":
+        torch.cuda.empty_cache()
+    elif name == "mps":
+        torch.mps.empty_cache()
 
 
 def measure_rollout(model, processor, device, steps, warmup):
@@ -86,7 +96,7 @@ def measure_features(model, processor, device, image_paths, batch_size):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--device", choices=("cpu", "mps"), nargs="+", default=("mps", "cpu"))
+    parser.add_argument("--device", choices=DEVICES, nargs="+", help="One or more devices; auto-select one by default")
     parser.add_argument("--steps", type=int, default=20)
     parser.add_argument("--warmup", type=int, default=5)
     parser.add_argument("--batch-size", type=int, default=8)
@@ -95,6 +105,7 @@ def main():
                         help="Defaults to the v2 vision model; supply the bundled full model to time the legacy policy")
     parser.add_argument("--output", type=Path, default=Path("runs/blip_benchmark.json"))
     args = parser.parse_args()
+    devices = [cli_device(parser, name) for name in (args.device or [None])]
     if min(args.steps, args.batch_size, args.images) < 1 or args.warmup < 0:
         parser.error("steps, batch size and images must be positive; warmup must be nonnegative")
     data = ROOT / "mujoco_data"
@@ -111,10 +122,7 @@ def main():
               "feature_scope": "PNG read, RGB conversion, preprocessing, transfer, frozen BLIP vision pooled features back to CPU; no text",
               "devices": {}}
     failed = False
-    for name in dict.fromkeys(args.device):
-        if name == "mps" and not torch.backends.mps.is_available():
-            report["devices"][name] = {"status": "unavailable"}
-            continue
+    for name in dict.fromkeys(devices):
         entry = {}
         try:
             print(f"Loading policy on {name}...", flush=True)
@@ -133,8 +141,7 @@ def main():
             report["devices"][name] = entry
             if "model" in locals():
                 del model, processor
-            if name == "mps":
-                torch.mps.empty_cache()
+            clear_device_cache(name)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"report: {args.output}")

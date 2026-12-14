@@ -15,6 +15,7 @@ import torch
 from PIL import Image, ImageDraw, ImageFont
 
 from cache_blip import sha256
+from devices import DEVICES, cli_device
 from lqr_expert import LQRExpert
 from mujoco_vla_test import ENV_ID, INSTRUCTION, ROOT, get_image, get_state, legacy_action, make_renderer
 from train_state import load_state_policy
@@ -202,13 +203,14 @@ def summarize(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--device", default="mps")
+    parser.add_argument("--device", choices=DEVICES)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "runs/robustness")
     parser.add_argument("--gifs-only", action="store_true", help="Record only the three standard demonstrations")
     parser.add_argument("--no-gifs", action="store_true", help="Run the complete stress protocol without recording GIFs")
     parser.add_argument("--resume", action="store_true", help="Resume from per-episode records in the output directory")
     parser.add_argument("--refresh-demos", action="store_true", help="Regenerate standard seed-1000 demos when resuming")
     args = parser.parse_args()
+    args.device = cli_device(parser, args.device)
     if args.gifs_only and (args.no_gifs or args.resume):
         parser.error("--gifs-only cannot be combined with --no-gifs or --resume")
     torch.set_num_threads(1)

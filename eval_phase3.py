@@ -18,6 +18,7 @@ from mujoco_vla_test import ENV_ID, INSTRUCTION, ROOT, get_image, get_state, mak
 from train_state import load_state_policy
 from project_assets import CHECKPOINTS, MANIFEST
 from cache_blip import sha256
+from devices import DEVICES, cli_device
 
 NAMES = ("zero", "expert", "state_affine", "state_mlp_tuned", "blip_vla", "blip_no_image", "blip_vla_zero_img_test")
 
@@ -151,7 +152,7 @@ def main():
     parser.add_argument("--policies", nargs="+", choices=NAMES, default=NAMES)
     parser.add_argument("--episodes", type=int, default=50)
     parser.add_argument("--seed", type=int, default=1000)
-    parser.add_argument("--device", default="mps")
+    parser.add_argument("--device", choices=DEVICES)
     parser.add_argument("--vla", type=Path, default=CHECKPOINTS["blip_vla"])
     parser.add_argument("--no-image", type=Path, default=CHECKPOINTS["blip_no_image"])
     parser.add_argument("--affine", type=Path, default=CHECKPOINTS["state_affine"])
@@ -159,6 +160,7 @@ def main():
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--output", type=Path, default=ROOT / "runs/comparison.json")
     args = parser.parse_args()
+    args.device = cli_device(parser, args.device)
     if args.episodes < 1 or len(set(args.policies)) != len(args.policies):
         parser.error("provide positive episode count and distinct policies")
     torch.set_num_threads(1)

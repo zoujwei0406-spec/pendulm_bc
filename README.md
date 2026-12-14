@@ -40,17 +40,91 @@ runs/            本地生成物；不是正式权重来源
 
 状态模型目录为 `state_affine`、`state_mlp_default`、`state_mlp_tuned`，同架构消融为 `blip_vla`、`blip_no_image`。五份 checkpoint 不依赖原机器的绝对路径。BLIP 小权重只含融合头与统计量，加载时核对并使用同一份冻结大主干。`legacy_v1_comparison.*` 保存原 10 种子历史结果，不与 v2 的 50 种子混算。
 
-## 安装与获取权重
+## 运行前准备
 
-建议 Python 3.13。参考环境：Apple Silicon、Gymnasium 1.3.0、MuJoCo 3.14.0、PyTorch 2.14.1。安装包取决于系统和 CPU 架构；没有在 Windows/Linux 做完整复现。进入本项目目录：
+**已实测：macOS arm64 + Python 3.13 全流程。** Windows 和 Linux 已适配设备与中文字体探测，并用模拟测试覆盖相应分支，尚未在实机上完成端到端验证。以下命令都从项目根目录执行。每次复现请用新的 `--output-dir`，避免覆盖已有结果。
+
+- **无图模式**：无需 863 MiB 大权重或 OpenGL。`--state-only --check-only` 只用 Python 标准库；实际训练及仿真需要安装依赖。
+- **完整模式**：确认 `vla-checkpoint/vla_policy.pt` 存在。若源码中没有该文件，从项目对应 Release 的 **Assets** 下载原 `vla_policy.pt` 并放到此路径，保留仓库自带的处理器和校验清单。运行 `--check-only` 校验后可离线使用。CPU 推理也需要能创建 OpenGL 离屏上下文。
+- **设备选择**：BLIP 在线评估和特征提取默认按 `cuda → mps → cpu` 选择第一个可用设备。显式指定不可用的加速器会报错，不会悄悄切换到 CPU。仅状态模型和复现入口中的缓存融合头训练保持在 CPU 上，以匹配原始实验。`--check-only` 不加载模型或探测 GPU。
+- **NVIDIA GPU**：若 `torch.cuda.is_available()` 为 `False`，先检查驱动和 PyTorch 构建。按 [PyTorch 官方安装选择器](https://pytorch.org/get-started/locally/) 选择系统、Pip 和适配的 CUDA 版本，在当前虚拟环境安装配套的 `torch` 和 `torchvision`。优先匹配 `requirements.txt` 的版本；若目标平台没有对应安装包，调整版本后请重新校验并记录实际版本。**CUDA 负责推理，OpenGL 负责渲染**，两者不能互相替代。
+
+## macOS（bash / zsh）
 
 ```bash
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python -m pip check
+python reproduce.py --state-only --check-only
+python reproduce.py --state-only --output-dir runs/mac_state
 ```
 
-Windows 可用 `py -3.13 -m venv .venv`，之后把 `python` 换成 `.\.venv\Scripts\python.exe`，先执行 `-m pip install -r requirements.txt`。模型和数据就绪后可离线执行。若做完整视觉实验，整目录副本应携带 `vla-checkpoint/vla_policy.pt`；否则从项目已有 Release 的 **Assets** 下载原 `vla_policy.pt`，放到同名位置，不是下载 GitHub 的自动源码压缩包。原 863 MiB 附件无需替换。`--state-only` 不需要下载该文件，也不需要 OpenGL。
+准备好大权重后，在本地图形会话中运行。Apple Silicon 可使用 MPS；不指定 `--device` 时自动选择。
+
+```bash
+python reproduce.py --check-only
+python reproduce.py --episodes 10 --device mps --output-dir runs/mac_smoke
+python reproduce.py --output-dir runs/mac_full
+python plot_phase4.py --output-dir runs/mac_figures
+```
+
+## Windows（PowerShell）
+
+使用 Python 启动器创建环境，直接调用其中的解释器，无需修改 PowerShell 执行策略。以下第一段不依赖大权重。
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe reproduce.py --state-only --check-only
+.\.venv\Scripts\python.exe reproduce.py --state-only --device cpu --output-dir runs/win_state
+.\.venv\Scripts\python.exe plot_phase4.py --font "$env:WINDIR\Fonts\msyh.ttc" --output-dir runs/win_figures
+```
+
+准备好大权重后，以下示例先检查文件，再根据 CUDA 可用性运行 10 个种子。也可以直接指定 `--device cpu` 强制使用 CPU。
+
+```powershell
+.\.venv\Scripts\python.exe reproduce.py --check-only
+if ($LASTEXITCODE -ne 0) { throw 'Check vla-checkpoint/vla_policy.pt first.' }
+$hasCuda = .\.venv\Scripts\python.exe -c "import torch; print(int(torch.cuda.is_available()))"
+if ($hasCuda -eq '1') {
+    .\.venv\Scripts\python.exe reproduce.py --device cuda --episodes 10 --output-dir runs/win_cuda
+} else {
+    .\.venv\Scripts\python.exe reproduce.py --device cpu --episodes 10 --output-dir runs/win_cpu
+}
+```
+
+## Linux（bash）
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+python reproduce.py --state-only --check-only
+python reproduce.py --state-only --device cpu --output-dir runs/linux_state
+python -c 'import torch; print("CUDA:", torch.cuda.is_available())'
+```
+
+无头服务器运行视觉组前，先准备好大权重，按机器已有的渲染库选择一种后端。下面的环境变量只对该次命令生效。光有 CUDA 不代表 EGL 可用；EGL 需要可用的图形驱动和 EGL 库，OSMesa 需要 Mesa 软件渲染库。若报 OpenGL 初始化错误，先用无图模式排除模型和数据问题，再检查渲染环境。参见 [MuJoCo 渲染说明](https://mujoco.readthedocs.io/en/stable/programming/rendering.html)。
+
+```bash
+python reproduce.py --check-only
+# NVIDIA CUDA 推理 + EGL 硬件离屏渲染
+MUJOCO_GL=egl python reproduce.py --device cuda --episodes 10 --output-dir runs/linux_cuda
+```
+
+```bash
+# CPU 推理 + OSMesa 软件离屏渲染（不需要 NVIDIA GPU）
+MUJOCO_GL=osmesa python reproduce.py --device cpu --episodes 10 --output-dir runs/linux_cpu
+```
+
+Linux 上如果缺少中文字体，Debian/Ubuntu 可安装 `fonts-noto-cjk` 或 `fonts-wqy-zenhei`。macOS 优先使用 Hiragino Sans GB，Windows 优先使用微软雅黑，Linux 优先使用 Noto CJK。自动探测失败时，可用 `--font` 指定本机中文字体文件：
+
+```bash
+python plot_phase4.py --font /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc --output-dir runs/linux_figures
+```
 
 ## 校验和复现
 
@@ -58,11 +132,11 @@ Windows 可用 `py -3.13 -m venv .venv`，之后把 `python` 换成 `.\.venv\Scr
 python reproduce.py --check-only                   # 只核对 SHA-256，不启动模型或仿真
 python reproduce.py --state-only --check-only      # 不需要 863 MiB 主干
 python reproduce.py --state-only                   # 重训仿射与调优 MLP，跑 4 组 × 50 回合
-python reproduce.py --episodes 10 --device mps --output-dir runs/smoke
-python reproduce.py --device mps --output-dir runs/full
+python reproduce.py --episodes 10 --output-dir runs/smoke
+python reproduce.py --output-dir runs/full
 ```
 
-完整方式额外跑三组 BLIP，共 7 组。可用时默认选 MPS，否则 CPU；两者都需要离屏 OpenGL。新版有图组正式实测 **90.28 ms/步**（MPS，含渲染、预处理、视觉前向和仿真步），慢于 **40 ms** 仿真周期。按该次实测，10 个完整视觉回合约需 3 分钟、50 个约 15 分钟，不含加载和重训。另做过新版 20 步 CPU 测速：和 MPS 回归并行时实测约 **709 ms/步**；这是有并行负载的短测，不是独占 CPU 性能或跨设备加速比。`blip_benchmark.json` 同时保留历史旧模型摸底（MPS 61.34、CPU 159.34 ms/步）。
+完整方式额外跑三组 BLIP，共 7 组。新版有图组正式实测 **90.28 ms/步**（MPS，含渲染、预处理、视觉前向和仿真步），慢于 **40 ms** 仿真周期。按该次实测，10 个完整视觉回合约需 3 分钟、50 个约 15 分钟，不含加载和重训。另做过新版 20 步 CPU 测速：和 MPS 回归并行时实测约 **709 ms/步**；这是有并行负载的短测，不是独占 CPU 性能或跨设备加速比。`blip_benchmark.json` 同时保留历史旧模型摸底（MPS 61.34、CPU 159.34 ms/步）。
 
 视觉推理每步实时渲染、编码，只缓存固定指令的文本特征；审计数量在 JSON 中。对照逐回合比对步数、回报、是否跑满和失稳标志，不要求跨平台浮点峰值或延迟相同。
 
